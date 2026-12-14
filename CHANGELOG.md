@@ -8,14 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 > Note: the latest release on PyPI is 0.0.2. Versions 0.0.3 and 0.1.0 were
 > never released; their changes are part of 0.2.0.
 
-## [0.2.0] - unreleased
-
-> **Do not release yet.** 0.2.0 needs `desearch-py>=1.8.0`, which is not on
-> PyPI yet (the latest published desearch-py is 1.2.1). Publish desearch-py
-> 1.8.0 first. Until then `pip install llama-index-desearch==0.2.0` cannot
-> resolve its dependencies, and the test workflow cannot install the package
-> from PyPI either. The publish workflow uploads on every push to `main`, so
-> merge this to `main` only after desearch-py 1.8.0 is published.
+## [0.2.0]
 
 This release supersedes PR #2 (`fix/current-desearch-py-methods`, 0.0.3) and
 PR #1 (`feat/people-search`, 0.1.0); both are merged into it.

@@ -4,28 +4,35 @@ This tool connects to Desearch so your agent can search the web, X (Twitter), Ti
 
 To begin, you need to obtain an API key from the Desearch developer dashboard.
 
-> 0.2.0 needs `desearch-py>=1.8.0`, which is not on PyPI yet. Until it is, install desearch-py 1.8.0 from source before this package.
-
 ## Usage
 
 Here's an example usage of the `DesearchToolSpec`.
 
 ```python
-# %pip install llama-index llama-index-core llama-index-desearch
+# %pip install llama-index llama-index-desearch
 
+import asyncio
 import os
 
+from llama_index.core.agent.workflow import FunctionAgent
+from llama_index.llms.openai import OpenAI
 from llama_index_desearch.tools import DesearchToolSpec
-from llama_index.agent.openai import OpenAIAgent
 
 desearch_tool = DesearchToolSpec(
     api_key=os.environ["DESEARCH_API_KEY"],
 )
-agent = OpenAIAgent.from_tools(desearch_tool.to_tool_list())
-
-agent.chat(
-    "Can you find the latest news on quantum computing?"
+# OpenAI() reads OPENAI_API_KEY; any LLM with function calling works.
+agent = FunctionAgent(
+    tools=desearch_tool.to_tool_list(),
+    llm=OpenAI(model="gpt-4.1-mini"),
 )
+
+
+async def main():
+    print(await agent.run("Can you find the latest news on quantum computing?"))
+
+
+asyncio.run(main())  # in a notebook: await main()
 ```
 
 `to_tool_list()` returns every function below as a tool. To give an agent only some of them, pass their names: `desearch_tool.to_tool_list(spec_functions=["search_api_tool", "extract_tool"])`.
