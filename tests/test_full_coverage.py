@@ -186,8 +186,16 @@ def spec(recorder):
     return tool_spec
 
 
-def _tools(tool_spec):
-    return {tool.metadata.name: tool for tool in tool_spec.to_tool_list()}
+def _tools(tool_spec, spec_functions=None):
+    return {
+        tool.metadata.name: tool
+        for tool in tool_spec.to_tool_list(spec_functions=spec_functions)
+    }
+
+
+# Left out of the default to_tool_list(). Still selectable by name.
+AI_TOOLS = ["ai_search_tool", "ai_web_links_search_tool", "ai_x_links_search_tool"]
+ALL_TOOLS = DesearchToolSpec.spec_functions + AI_TOOLS
 
 
 def _plain(value):
@@ -430,7 +438,7 @@ PEOPLE_METHODS = {
 def test_function_calls_the_right_sdk_method(
     spec, recorder, function, arguments, method, sdk_kwargs, expected
 ):
-    output = _tools(spec)[function].call(**arguments)
+    output = _tools(spec, ALL_TOOLS)[function].call(**arguments)
 
     assert recorder.calls == [(method, sdk_kwargs)]
     assert output.raw_output == expected
@@ -693,12 +701,12 @@ def test_no_function_calls_the_removed_sdk_methods(spec, recorder):
     """Regression: 0.0.2 called client.search, basic_twitter_search and basic_web_search,
     which no published desearch-py has, so every tool failed."""
     called = set()
-    for function in DesearchToolSpec.spec_functions:
+    for function in ALL_TOOLS:
         calls = _valid_call(function)
         assert calls, f"no valid call for {function}"
         for arguments in calls:
             recorder.calls.clear()
-            output = _tools(spec)[function].call(**arguments)
+            output = _tools(spec, ALL_TOOLS)[function].call(**arguments)
             assert not isinstance(output.raw_output, str), (function, output.raw_output)
             assert recorder.calls, function
             called.update(recorder.methods())
@@ -731,7 +739,10 @@ def test_every_spec_function_is_a_short_described_tool():
     tools = _tools(DesearchToolSpec(api_key="test-key"))
 
     assert list(tools) == DesearchToolSpec.spec_functions
-    assert len(tools) == 20
+    # 14 non-social functions, then one tool per social platform.
+    assert len(tools) == 14 + len(_SOCIAL_ACTIONS)
+    assert not set(tools) & set(AI_TOOLS)
+    tools.update(_tools(DesearchToolSpec(api_key="test-key"), AI_TOOLS))
     for name, tool in tools.items():
         # OpenAI rejects tool descriptions over 1024 characters.
         assert len(tool.metadata.description) <= 1024, name

@@ -59,3 +59,10 @@ PR #1 (`feat/people-search`, 0.1.0); both are merged into it.
 - Every function runs the async desearch-py client the same way: synchronously,
   with a new client per call on its own event loop, or on a worker thread when
   called inside a running loop. `FunctionTool.acall` runs it on a thread.
+- `to_tool_list()` with no arguments no longer returns `ai_search_tool`,
+  `ai_web_links_search_tool` or `ai_x_links_search_tool`. The other functions
+  keep their order. These three use the legacy AI Search API. It is deprecated.
+  Only existing customers who still have access can use it. They can still opt
+  in by name with `to_tool_list(spec_functions=["ai_search_tool"])`. They can
+  select the three alone or with other functions. Their arguments, results and
+  direct Python calls are unchanged.

@@ -326,14 +326,14 @@ class DesearchToolSpec(BaseToolSpec):
     thread, so async agents work too.
     """
 
+    # The default to_tool_list(). ai_search_tool, ai_web_links_search_tool and
+    # ai_x_links_search_tool are left out; select them by name with
+    # to_tool_list(spec_functions=[...]).
     spec_functions = [
-        "ai_search_tool",
         "twitter_search_tool",
         "web_search_tool",
         "people_search_tool",
         "people_profiles_tool",
-        "ai_web_links_search_tool",
-        "ai_x_links_search_tool",
         "search_api_tool",
         "extract_tool",
         "x_post_by_id_tool",
