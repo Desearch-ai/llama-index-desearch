@@ -172,7 +172,7 @@ def _tools(tool_spec):
 
 def test_people_functions_are_listed_with_short_descriptions():
     tools = _tools(DesearchToolSpec(api_key="test-key"))
-    assert list(tools)[3:5] == ["people_search_tool", "people_profiles_tool"]
+    assert list(tools)[2:4] == ["people_search_tool", "people_profiles_tool"]
     for tool in tools.values():
         # OpenAI rejects tool descriptions over 1024 characters.
         tool.metadata.to_openai_tool()

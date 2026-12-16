@@ -6,44 +6,34 @@ To begin, you need to obtain an API key from the Desearch developer dashboard.
 
 ## Usage
 
-Here's an example usage of the `DesearchToolSpec`.
+This example builds two tools by name and prints their names. It sends no request and needs no LLM, so it runs offline.
 
 ```python
-# %pip install llama-index llama-index-desearch
+# %pip install llama-index-desearch
 
-import asyncio
 import os
 
-from llama_index.core.agent.workflow import FunctionAgent
-from llama_index.llms.openai import OpenAI
 from llama_index_desearch.tools import DesearchToolSpec
 
 desearch_tool = DesearchToolSpec(
-    api_key=os.environ["DESEARCH_API_KEY"],
+    api_key=os.environ.get("DESEARCH_API_KEY", "your-desearch-api-key"),
 )
-# OpenAI() reads OPENAI_API_KEY; any LLM with function calling works.
-agent = FunctionAgent(
-    tools=desearch_tool.to_tool_list(),
-    llm=OpenAI(model="gpt-4.1-mini"),
-)
+tools = desearch_tool.to_tool_list(spec_functions=["search_api_tool", "extract_tool"])
 
-
-async def main():
-    print(await agent.run("Can you find the latest news on quantum computing?"))
-
-
-asyncio.run(main())  # in a notebook: await main()
+for tool in tools:
+    print(tool.metadata.name)
+# search_api_tool
+# extract_tool
 ```
 
-`to_tool_list()` returns every function below as a tool. To give an agent only some of them, pass their names: `desearch_tool.to_tool_list(spec_functions=["search_api_tool", "extract_tool"])`.
+Real calls need your Desearch API key. Set the `DESEARCH_API_KEY` environment variable to it before you call a tool. The placeholder key only lets you build tools.
+
+Pass `tools` to a LlamaIndex agent whose LLM supports function calling. `to_tool_list()` with no arguments returns every function in the first table below as a tool.
 
 ### Available Functions
 
 | Function | What it does | Desearch API |
 | --- | --- | --- |
-| `ai_search_tool` | AI search of the web and X, or Hacker News, Reddit, Wikipedia and arXiv, with a summary | `POST /desearch/ai/search` |
-| `ai_web_links_search_tool` | AI search that returns web links only | `POST /desearch/ai/search/links/web` |
-| `ai_x_links_search_tool` | AI search that returns X posts only | `POST /desearch/ai/search/links/twitter` |
 | `search_api_tool` | Ranked pages, each with the passage that best matches the query | `POST /search` |
 | `web_search_tool` | Web search results (title, link, snippet) | `GET /web` |
 | `extract_tool` | The text or HTML of a web page | `GET /web/extract` |
@@ -64,6 +54,24 @@ asyncio.run(main())  # in a notebook: await main()
 | `threads_tool` | Threads post search, account search, profile, profile posts, post with replies | `/desearch/threads/*` (5 routes) |
 | `people_search_tool` | Find people on X, LinkedIn, YouTube or TikTok from a description. Billed; takes 1-5 minutes | `POST /desearch/people/search/{platform}` |
 | `people_profiles_tool` | List the people your earlier People Searches found. Free | `GET /desearch/people/profiles` |
+
+### Legacy AI search functions
+
+These three functions use the legacy AI Search API. It is deprecated. Only existing customers who still have access can use it.
+
+The default `to_tool_list()` leaves them out. To opt in, select them by name. You can select them alone or with other functions. This example adds `ai_search_tool` to `search_api_tool`.
+
+```python
+tools = desearch_tool.to_tool_list(
+    spec_functions=["search_api_tool", "ai_search_tool"]
+)
+```
+
+| Function | What it does | Desearch API |
+| --- | --- | --- |
+| `ai_search_tool` | AI search of the web and X, or Hacker News, Reddit, Wikipedia and arXiv, with a summary | `POST /desearch/ai/search` |
+| `ai_web_links_search_tool` | AI search that returns web links only | `POST /desearch/ai/search/links/web` |
+| `ai_x_links_search_tool` | AI search that returns X posts only | `POST /desearch/ai/search/links/twitter` |
 
 This loader is designed to be used as a way to load data as a Tool in an Agent.
 

@@ -11,7 +11,7 @@ from urllib.parse import parse_qsl, urlsplit
 
 import pytest
 
-from llama_index_desearch.tools import DesearchToolSpec
+from llama_index_desearch.tools import _SOCIAL_ACTIONS, DesearchToolSpec
 
 AI_RESULT = {
     "text": "Bittensor is a decentralized network for machine learning.",
@@ -128,13 +128,66 @@ def spec(desearch_api):
     return tool_spec
 
 
-def _tools(tool_spec):
-    return {tool.metadata.name: tool for tool in tool_spec.to_tool_list()}
+def _tools(tool_spec, spec_functions=None):
+    return {
+        tool.metadata.name: tool
+        for tool in tool_spec.to_tool_list(spec_functions=spec_functions)
+    }
+
+
+# Left out of the default to_tool_list(). Still selectable by name.
+AI_TOOLS = ["ai_search_tool", "ai_web_links_search_tool", "ai_x_links_search_tool"]
+
+# Exactly what to_tool_list() returns, in order. The social tools come last,
+# one per _SOCIAL_ACTIONS platform, in its key order.
+DEFAULT_TOOLS = [
+    "twitter_search_tool",
+    "web_search_tool",
+    "people_search_tool",
+    "people_profiles_tool",
+    "search_api_tool",
+    "extract_tool",
+    "x_post_by_id_tool",
+    "x_posts_by_urls_tool",
+    "x_posts_by_user_tool",
+    "x_post_retweeters_tool",
+    "x_user_posts_tool",
+    "x_user_replies_tool",
+    "x_post_replies_tool",
+    "x_trends_tool",
+] + [f"{platform}_tool" for platform in _SOCIAL_ACTIONS]
+
+
+def test_default_tool_list_leaves_out_the_ai_tools():
+    tool_spec = DesearchToolSpec(api_key="test-key")
+
+    assert list(_tools(tool_spec)) == DEFAULT_TOOLS
+    assert DesearchToolSpec.spec_functions == DEFAULT_TOOLS
+    async_tools = asyncio.run(tool_spec.to_tool_list_async())
+    assert [tool.metadata.name for tool in async_tools] == DEFAULT_TOOLS
+
+
+def test_ai_tools_can_still_be_selected_by_name():
+    tool_spec = DesearchToolSpec(api_key="test-key")
+
+    assert list(_tools(tool_spec, AI_TOOLS)) == AI_TOOLS
+    mixed = [
+        "search_api_tool",
+        "ai_x_links_search_tool",
+        "extract_tool",
+        "ai_search_tool",
+        "ai_web_links_search_tool",
+    ]
+    assert list(_tools(tool_spec, mixed)) == mixed
+    # Selecting them does not add them to the defaults.
+    assert list(_tools(tool_spec)) == DEFAULT_TOOLS
 
 
 def test_search_functions_are_listed_with_short_descriptions():
-    tools = _tools(DesearchToolSpec(api_key="test-key"))
-    assert list(tools)[:3] == ["ai_search_tool", "twitter_search_tool", "web_search_tool"]
+    tool_spec = DesearchToolSpec(api_key="test-key")
+    tools = _tools(tool_spec)
+    assert list(tools)[:2] == ["twitter_search_tool", "web_search_tool"]
+    tools.update(_tools(tool_spec, AI_TOOLS))
     for tool in tools.values():
         assert len(tool.metadata.description) <= 1024
         # OpenAI rejects tool descriptions over 1024 characters.
@@ -149,7 +202,7 @@ def test_search_functions_are_listed_with_short_descriptions():
 def test_ai_search_tool_call_posts_prompt_sources_and_date_filter(spec, desearch_api):
     desearch_api.add("POST", "/desearch/ai/search", 200, AI_RESULT)
 
-    output = _tools(spec)["ai_search_tool"].call(
+    output = _tools(spec, ["ai_search_tool"])["ai_search_tool"].call(
         prompt="What is Bittensor?",
         tool=["web", "reddit"],
         model="ORBIT",
